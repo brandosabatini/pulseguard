@@ -157,8 +157,8 @@ static int pg_msg(resmgr_context_t *ctp, io_msg_t *msg, iofunc_ocb_t *ocb)
         g_subs[i].kinds = sm->kinds ? sm->kinds : 0xffffffffu;
         g_subs[i].task = sm->task;
         g_subs[i].event = sm->event;
-        if (g_o.verbose) printf("pulseguardd: subscriber rcvid=%d kinds=0x%x task=%d\n",
-                                ctp->rcvid, g_subs[i].kinds, sm->task);
+        if (g_o.verbose) printf("pulseguardd: subscriber rcvid=%ld kinds=0x%x task=%d\n",
+                                (long)ctp->rcvid, g_subs[i].kinds, sm->task);
         return EOK;
     }
     return ENOSPC;

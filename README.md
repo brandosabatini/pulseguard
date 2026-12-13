@@ -165,7 +165,8 @@ What has actually been run, and where. This table is kept honest.
 | `make qnx-check`: QNX-only sources type-check against stand-in headers | ✅ (stand-in headers, not the SDP) |
 | End-to-end: daemon, exporter, two loops, Prometheus format parsed by `prometheus_client`, dashboard served, explainer | ✅ `tests/test_integration.py` |
 | `pgexplain --llm` request shape (model, fallbacks, effort) | ✅ against a local mock server; not yet called against the live API |
-| `qcc` build for QNX 8.0 and run on QEMU x86_64 | ⏳ to be run with SDP 8.0 (see above) |
+| `qcc` build for QNX 8.0 (x86_64), SDP 8.0 Build 141, gcc 12.2.0 | ✅ all 6 binaries built on 13 Dec 2026 |
+| Run on QEMU x86_64 (`mkqnximage`) | ⏳ in progress |
 
 ## Built with
 
