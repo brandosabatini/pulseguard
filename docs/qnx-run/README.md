@@ -18,3 +18,7 @@ Notes, kept honest:
 
 ![QNX dashboard, ramp](../screenshots/qnx-dashboard-ramp.png)
 ![QNX dashboard, noisy neighbour](../screenshots/qnx-dashboard-noisy.png)
+
+## Recorded take (demo video)
+
+The run in the demo video was recorded with a screen recorder running on the same Fedora host, which made the VM much noisier: the calm check missed 622 of 2,500 deadlines (25%) with no load. Under that load the ramp went from 4,585 misses (baseline) to 1,924 (guarded), and the noisy neighbour baseline had 4,974 misses. The clean runs above are the reference numbers.
