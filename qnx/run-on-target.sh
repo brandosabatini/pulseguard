@@ -25,7 +25,7 @@ ls -l /dev/pulseguard
 EXP=$!
 ./pg_watch > "$LOG/pg_watch.txt" 2>&1 &
 WAT=$!
-sleep 0.5
+sleep 1
 cat /dev/pulseguard/status
 
 echo "== 3/4 synthetic ramp: baseline vs guarded (period 1 ms, SCHED_FIFO 40, CPU $CPU)"
@@ -34,11 +34,13 @@ echo "== 3/4 synthetic ramp: baseline vs guarded (period 1 ms, SCHED_FIFO 40, CP
 
 echo "== 4/4 real noisy neighbour (pg_noisy at SCHED_FIFO 50 on CPU $CPU): baseline vs guarded"
 ./pg_noisy --prio 50 --cpu "$CPU" --delay 3 --ramp 5 --hold 3 --max-duty 0.45 > /dev/null &
+NOI=$!
 ./pg_demo --scenario none --no-guard --name noisy_base --prio 40 --cpu "$CPU" --duration "$DUR" --json "$LOG/noisy_baseline.json"
-wait
+wait $NOI   # only pg_noisy: a bare wait would block on the daemon
 ./pg_noisy --prio 50 --cpu "$CPU" --delay 3 --ramp 5 --hold 3 --max-duty 0.45 > /dev/null &
+NOI=$!
 ./pg_demo --scenario none --guard --name noisy_guard --prio 40 --cpu "$CPU" --duration "$DUR" --json "$LOG/noisy_guarded.json"
-wait
+wait $NOI   # only pg_noisy: a bare wait would block on the daemon
 
 echo "== results"
 cat /dev/pulseguard/status | tee "$LOG/status.txt"
