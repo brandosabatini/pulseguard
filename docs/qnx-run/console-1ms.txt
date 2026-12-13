@@ -1,0 +1,430 @@
+== PulseGuard on QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+== 1/4 unit tests
+pulseguard core tests
+  histogram ok
+  conformal quantile ok
+  rls/holt ok
+  anomaly p<0.01 rate on stationary data: 0.0101
+  half-space trees + p-values ok
+  closed loop: baseline 4742 misses, guarded 0 misses, 6272 degraded cycles, first warning 466 ms before first baseline miss
+  model update worst case on this host: 33.4 us (sizeof(pg_model_t) = 144976 bytes)
+  daemon round trip ok
+1142913 checks, 0 failed
+== 2/4 start pulseguardd (resource manager), pg_exporter, pg_watch
+total 0
+-rw-rw-rw-  1 root root 0 2026-12-13 17:57 ctl
+-r--r--r--  1 root root 0 2026-12-13 17:57 incidents
+-r--r--r--  1 root root 0 2026-12-13 17:57 metrics
+-r--r--r--  1 root root 0 2026-12-13 17:57 status
+-r--r--r--  1 root root 0 2026-12-13 17:57 trace
+PulseGuard v1  uptime 2.0s  ticks 2010  samples 0  model update p99 0 ns (max 0 ns, ClockCycles)
+id  task               period deadline       p50       p99       max  misses predict   anom  pvalue advice  
+== calm check: no interference, no guard, 5 s (shows the platform meets the deadline when idle)
+pg_demo: clock period 1000000 ns -> unchanged (no permission)
+pg_demo: task 'calm' slot 0 period 1.000 ms deadline 1.000 ms, real workload, scenario none, guard off
+pg_demo: t=  1.0s cycles=994 misses=17 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  2.0s cycles=1993 misses=22 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  3.0s cycles=2991 misses=83 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  4.0s cycles=3990 misses=95 degraded=0 advice=DEGRADE inject=0.00
+{"task":"calm","guard":false,"scenario":"none","period_ms":1.000,"deadline_ms":1.000,"cycles":4989,"misses":96,"skipped_releases":11,"degraded_cycles":0,"p50_us":611.6,"p99_us":1204.0,"max_us":2456.7,"release_lat_p50_us":13.7,"release_lat_p99_us":229.6,"timing":"measured"}
+== 3/4 synthetic ramp: baseline vs guarded (period 1 ms, SCHED_FIFO 40, CPU 0)
+pg_demo: clock period 1000000 ns -> unchanged (no permission)
+pg_demo: task 'baseline' slot 0 period 1.000 ms deadline 1.000 ms, real workload, scenario ramp, guard off
+pg_demo: t=  1.0s cycles=997 misses=36 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  2.0s cycles=1997 misses=56 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  3.0s cycles=2996 misses=85 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  4.0s cycles=3996 misses=108 degraded=0 advice=DEGRADE inject=0.09
+pg_demo: t=  5.0s cycles=4994 misses=215 degraded=0 advice=DEGRADE inject=0.18
+pg_demo: t=  6.0s cycles=5992 misses=342 degraded=0 advice=DEGRADE inject=0.27
+pg_demo: t=  7.0s cycles=6955 misses=1342 degraded=0 advice=DEGRADE inject=0.36
+pg_demo: t=  8.0s cycles=7817 misses=2342 degraded=0 advice=DEGRADE inject=0.45
+pg_demo: t=  9.0s cycles=8666 misses=3341 degraded=0 advice=DEGRADE inject=0.45
+pg_demo: t= 10.0s cycles=9513 misses=4342 degraded=0 advice=DEGRADE inject=0.45
+pg_demo: t= 11.0s cycles=10364 misses=5342 degraded=0 advice=DEGRADE inject=0.45
+pg_demo: t= 12.0s cycles=11304 misses=6246 degraded=0 advice=DEGRADE inject=0.23
+pg_demo: t= 13.0s cycles=12304 misses=6277 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 14.0s cycles=13304 misses=6294 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 15.0s cycles=14304 misses=6307 degraded=0 advice=DEGRADE inject=0.22
+pg_demo: t= 16.0s cycles=15304 misses=6326 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 17.0s cycles=16304 misses=6344 degraded=0 advice=DEGRADE inject=0.00
+{"task":"baseline","guard":false,"scenario":"ramp","period_ms":1.000,"deadline_ms":1.000,"cycles":17298,"misses":6410,"skipped_releases":702,"degraded_cycles":0,"p50_us":799.5,"p99_us":2121.4,"max_us":3560.0,"release_lat_p50_us":14.5,"release_lat_p99_us":948.1,"timing":"measured"}
+pg_demo: clock period 1000000 ns -> unchanged (no permission)
+pg_demo: task 'guarded' slot 0 period 1.000 ms deadline 1.000 ms, real workload, scenario ramp, guard ON
+pg_demo: t=  1.0s cycles=995 misses=8 degraded=754 advice=DEGRADE inject=0.00
+pg_demo: t=  2.0s cycles=1995 misses=8 degraded=1754 advice=DEGRADE inject=0.00
+pg_demo: t=  3.0s cycles=2995 misses=8 degraded=2754 advice=DEGRADE inject=0.00
+pg_demo: t=  4.0s cycles=3991 misses=18 degraded=3750 advice=DEGRADE inject=0.09
+pg_demo: t=  5.0s cycles=4988 misses=26 degraded=4747 advice=DEGRADE inject=0.18
+pg_demo: t=  6.0s cycles=5988 misses=34 degraded=5747 advice=DEGRADE inject=0.27
+pg_demo: t=  7.0s cycles=6988 misses=40 degraded=6747 advice=DEGRADE inject=0.36
+pg_demo: t=  8.0s cycles=7988 misses=51 degraded=7747 advice=DEGRADE inject=0.45
+pg_demo: t=  9.0s cycles=8988 misses=56 degraded=8747 advice=DEGRADE inject=0.45
+pg_demo: t= 10.0s cycles=9988 misses=62 degraded=9747 advice=DEGRADE inject=0.45
+pg_demo: t= 11.0s cycles=10988 misses=74 degraded=10747 advice=DEGRADE inject=0.45
+pg_demo: t= 12.0s cycles=11988 misses=86 degraded=11747 advice=DEGRADE inject=0.23
+pg_demo: t= 13.0s cycles=12988 misses=88 degraded=12747 advice=DEGRADE inject=0.00
+pg_demo: t= 14.0s cycles=13988 misses=88 degraded=13747 advice=DEGRADE inject=0.00
+pg_demo: t= 15.0s cycles=14988 misses=89 degraded=14747 advice=DEGRADE inject=0.22
+pg_demo: t= 16.0s cycles=15988 misses=92 degraded=15747 advice=DEGRADE inject=0.00
+pg_demo: t= 17.0s cycles=16988 misses=92 degraded=16747 advice=DEGRADE inject=0.00
+{"task":"guarded","guard":true,"scenario":"ramp","period_ms":1.000,"deadline_ms":1.000,"cycles":17986,"misses":94,"skipped_releases":14,"degraded_cycles":17745,"p50_us":510.3,"p99_us":899.9,"max_us":2019.6,"release_lat_p50_us":15.0,"release_lat_p99_us":54.9,"timing":"measured"}
+== 4/4 real noisy neighbour (pg_noisy at SCHED_FIFO 50 on CPU 0): baseline vs guarded
+pg_demo: clock period 1000000 ns -> unchanged (no permission)
+pg_demo: task 'noisy_base' slot 0 period 1.000 ms deadline 1.000 ms, real workload, scenario none, guard off
+pg_demo: t=  1.0s cycles=993 misses=17 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  2.0s cycles=1993 misses=39 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  3.0s cycles=2992 misses=76 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  4.0s cycles=3992 misses=93 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  5.0s cycles=4991 misses=140 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  6.0s cycles=5991 misses=183 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  7.0s cycles=6972 misses=815 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  8.0s cycles=7827 misses=1815 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t=  9.0s cycles=8626 misses=2815 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 10.0s cycles=9436 misses=3814 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 11.0s cycles=10242 misses=4811 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 12.0s cycles=11125 misses=5811 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 13.0s cycles=12115 misses=6276 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 14.0s cycles=13114 misses=6366 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 15.0s cycles=14113 misses=6398 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 16.0s cycles=15112 misses=6426 degraded=0 advice=DEGRADE inject=0.00
+pg_demo: t= 17.0s cycles=16108 misses=6518 degraded=0 advice=DEGRADE inject=0.00
+{"task":"noisy_base","guard":false,"scenario":"none","period_ms":1.000,"deadline_ms":1.000,"cycles":17107,"misses":6554,"skipped_releases":893,"degraded_cycles":0,"p50_us":849.7,"p99_us":2559.9,"max_us":3191.2,"release_lat_p50_us":183.0,"release_lat_p99_us":973.4,"timing":"measured"}
+pg_demo: clock period 1000000 ns -> unchanged (no permission)
+pg_demo: task 'noisy_guard' slot 0 period 1.000 ms deadline 1.000 ms, real workload, scenario none, guard ON
+pg_demo: t=  1.0s cycles=994 misses=25 degraded=849 advice=DEGRADE inject=0.00
+pg_demo: t=  2.0s cycles=1993 misses=27 degraded=1848 advice=DEGRADE inject=0.00
+pg_demo: t=  3.0s cycles=2992 misses=28 degraded=2847 advice=DEGRADE inject=0.00
+pg_demo: t=  4.0s cycles=3991 misses=29 degraded=3846 advice=DEGRADE inject=0.00
+pg_demo: t=  5.0s cycles=4991 misses=29 degraded=4846 advice=DEGRADE inject=0.00
+pg_demo: t=  6.0s cycles=5991 misses=32 degraded=5846 advice=DEGRADE inject=0.00
+pg_demo: t=  7.0s cycles=6990 misses=39 degraded=6845 advice=DEGRADE inject=0.00
+pg_demo: t=  8.0s cycles=7990 misses=70 degraded=7845 advice=DEGRADE inject=0.00
+pg_demo: t=  9.0s cycles=8990 misses=96 degraded=8845 advice=DEGRADE inject=0.00
+pg_demo: t= 10.0s cycles=9989 misses=149 degraded=9844 advice=DEGRADE inject=0.00
+pg_demo: t= 11.0s cycles=10988 misses=166 degraded=10843 advice=DEGRADE inject=0.00
+pg_demo: t= 12.0s cycles=11988 misses=181 degraded=11843 advice=DEGRADE inject=0.00
+pg_demo: t= 13.0s cycles=12987 misses=191 degraded=12842 advice=DEGRADE inject=0.00
+pg_demo: t= 14.0s cycles=13986 misses=194 degraded=13841 advice=DEGRADE inject=0.00
+pg_demo: t= 15.0s cycles=14984 misses=199 degraded=14839 advice=DEGRADE inject=0.00
+pg_demo: t= 16.0s cycles=15984 misses=201 degraded=15839 advice=DEGRADE inject=0.00
+pg_demo: t= 17.0s cycles=16984 misses=201 degraded=16839 advice=DEGRADE inject=0.00
+{"task":"noisy_guard","guard":true,"scenario":"none","period_ms":1.000,"deadline_ms":1.000,"cycles":17982,"misses":204,"skipped_releases":18,"degraded_cycles":17837,"p50_us":579.6,"p99_us":1134.3,"max_us":2556.0,"release_lat_p50_us":200.9,"release_lat_p99_us":489.4,"timing":"measured"}
+== results
+PulseGuard v1  uptime 79.2s  ticks 79210  samples 75362  model update p99 12287 ns (max 101964 ns, ClockCycles)
+id  task               period deadline       p50       p99       max  misses predict   anom  pvalue advice  
+0   noisy_guard        1.00ms   1.00ms   639.0us  1151.0us  2556.0us     186       1     10  0.4281 DEGRADE 
+    forecast ub (next 12 windows of 16 cycles): 1.19 1.18 1.19 1.18 1.18 1.18 1.21 1.21 1.22 1.22 1.22 1.17  restore cost 0.29
+{"task":"calm","guard":false,"scenario":"none","period_ms":1.000,"deadline_ms":1.000,"cycles":4989,"misses":96,"skipped_releases":11,"degraded_cycles":0,"p50_us":611.6,"p99_us":1204.0,"max_us":2456.7,"release_lat_p50_us":13.7,"release_lat_p99_us":229.6,"timing":"measured"}
+{"task":"baseline","guard":false,"scenario":"ramp","period_ms":1.000,"deadline_ms":1.000,"cycles":17298,"misses":6410,"skipped_releases":702,"degraded_cycles":0,"p50_us":799.5,"p99_us":2121.4,"max_us":3560.0,"release_lat_p50_us":14.5,"release_lat_p99_us":948.1,"timing":"measured"}
+{"task":"guarded","guard":true,"scenario":"ramp","period_ms":1.000,"deadline_ms":1.000,"cycles":17986,"misses":94,"skipped_releases":14,"degraded_cycles":17745,"p50_us":510.3,"p99_us":899.9,"max_us":2019.6,"release_lat_p50_us":15.0,"release_lat_p99_us":54.9,"timing":"measured"}
+{"task":"noisy_base","guard":false,"scenario":"none","period_ms":1.000,"deadline_ms":1.000,"cycles":17107,"misses":6554,"skipped_releases":893,"degraded_cycles":0,"p50_us":849.7,"p99_us":2559.9,"max_us":3191.2,"release_lat_p50_us":183.0,"release_lat_p99_us":973.4,"timing":"measured"}
+{"task":"noisy_guard","guard":true,"scenario":"none","period_ms":1.000,"deadline_ms":1.000,"cycles":17982,"misses":204,"skipped_releases":18,"degraded_cycles":17837,"p50_us":579.6,"p99_us":1134.3,"max_us":2556.0,"release_lat_p50_us":200.9,"release_lat_p99_us":489.4,"timing":"measured"}
+== pulses received by pg_watch:
+pg_watch: subscribed to /dev/pulseguard/ctl, waiting for pulses...
+pg_watch: pulse PREDICTED MISS -> degrade  task 0  alert latency 448.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 914.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 984.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 873.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 843.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1001.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 891.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 457.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 754.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 941.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 85.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 857.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 821.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 950.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 798.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 716.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 96.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 935.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1017.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 955.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 842.1 us
+pg_watch: pulse PREDICTED MISS -> degrade  task 0  alert latency 326.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 932.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 603.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 931.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 981.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 949.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 858.0 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 322.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1023.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 43.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 617.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 901.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 474.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1039.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 790.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 866.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 987.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 921.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 962.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 285.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 870.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 882.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 763.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 904.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 733.9 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 39.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 537.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 906.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 999.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 585.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 785.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 931.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 803.2 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 509.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 776.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 524.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 45.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 756.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 699.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 45.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 490.0 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 54.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 4613.5 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 253.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 27.3 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 85.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 68.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 824.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1009.9 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 591.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 727.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 173.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 876.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 38.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 915.1 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 777.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 752.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 718.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 501.1 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 86.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 976.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 60.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1359.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 881.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 970.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1012.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 251.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 867.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1524.1 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 828.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1024.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 910.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 976.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 946.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 72.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 967.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 998.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 769.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 843.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 662.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 970.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 926.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 890.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 845.2 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 692.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 41.6 us
+pg_watch: pulse PREDICTED MISS -> degrade  task 0  alert latency 375.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 54.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 874.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 255.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 152.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 941.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1009.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 53.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 40.9 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 557.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 282.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 355.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1004.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 46.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 44.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 38.2 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 964.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 25.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 33.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 884.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1020.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 939.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 938.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 949.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 982.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 982.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 60.0 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 874.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 48.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 997.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 646.1 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 72.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 905.5 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 884.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 991.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1026.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 1022.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 894.3 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 244.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 867.9 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 167.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 989.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 25.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 37.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1024.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 988.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 760.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 736.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 51.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 692.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 1720.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 759.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 993.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 874.0 us
+pg_watch: pulse PREDICTED MISS -> degrade  task 0  alert latency 339.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 814.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 993.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 723.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 945.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 705.5 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 343.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 953.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 858.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 846.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 277.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 41.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 593.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1014.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 363.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 745.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 1293.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 874.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 711.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 747.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 823.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 843.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 953.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 76.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 816.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 678.5 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 99.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 816.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 305.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 791.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 990.3 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 511.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 642.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 749.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 774.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 752.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 672.7 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 789.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 781.1 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 87.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 593.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 622.0 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 645.2 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 475.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1130.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 593.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 516.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 775.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 729.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 233.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 797.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 254.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 807.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 895.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 904.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 740.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 857.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 803.5 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 288.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 968.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 867.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 964.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 972.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1107.3 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 59.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 884.0 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 620.3 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 299.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1018.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 27.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1016.2 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 812.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 35.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 1003.1 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 418.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 33.2 us
+pg_watch: pulse PREDICTED MISS -> degrade  task 0  alert latency 391.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 895.5 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 407.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 800.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 596.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 662.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 593.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 708.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 676.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 604.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 1622.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 588.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 941.9 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 372.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 542.5 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 392.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 589.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 570.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 419.6 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 513.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 504.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 547.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 529.8 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 556.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 509.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 546.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 582.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 513.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 499.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 497.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 586.3 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 367.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 489.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 531.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 791.4 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 552.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 592.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 608.3 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 558.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 609.1 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 655.6 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 724.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 680.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 711.8 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 458.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 790.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 675.9 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 805.9 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 83.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 535.0 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 643.2 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 948.7 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 514.5 us
+pg_watch: pulse DEADLINE MISS              task 0  alert latency 2523.4 us
+pg_watch: pulse ANOMALY                    task 0  alert latency 4620.8 us
+logs in ./pg-run/
+Connection to 192.168.122.209 closed.
+calm.json                                                                         100%  274   459.5KB/s   00:00    
+exporter.txt                                                                      100%   78   175.9KB/s   00:00    
+incidents.jsonl                                                                   100%   41KB  42.6MB/s   00:00    
+metrics.txt                                                                       100% 3672     8.4MB/s   00:00    
+noisy_baseline.json                                                               100%  285   669.0KB/s   00:00    
+noisy_guarded.json                                                                100%  287   699.1KB/s   00:00    
+pg_watch.txt                                                                      100%   21KB  40.9MB/s   00:00    
+pulseguardd.txt                                                                   100%   24KB  40.5MB/s   00:00    
+ramp_baseline.json                                                                100%  282   281.4KB/s   00:00    
+ramp_guarded.json                                                                 100%  279   594.7KB/s   00:00    
+status.txt                                                                        100%  457   958.8KB/s   00:00    
+test_core.txt                                                                     100%  414   889.4KB/s   00:00    
+logs copied to qnx-logs/ ; console in qnx-run-console.txt

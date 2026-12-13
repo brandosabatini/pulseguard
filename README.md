@@ -8,12 +8,21 @@ It runs on the target as a QNX resource manager. Prometheus metrics, status and 
 
 ![dashboard](docs/screenshots/dashboard.png)
 
-| Same ramp of interference, 1 kHz loop, 1 ms deadline | deadline misses | degraded cycles |
-|---|---:|---:|
-| baseline (advice ignored) | **4,736** | 0 |
-| guarded (follows `pg_advice()`) | **0** | 6,592 (only while in danger) |
+**Measured on QNX 8.0** (QEMU x86_64 image from `mkqnximage`, real workload, 2 ms period and deadline, 18 s per run, full logs in [`docs/qnx-run/`](docs/qnx-run/)):
 
-*Source: host run, simulated timing (`scripts/run-host-demo.sh`), 20 s, reproduced in CI by `tests/test_integration.py` and `tests/test_core.c`. See [Verification status](#verification-status) for what has and hasn't been run on QNX.*
+| Interference | baseline misses | guarded misses | reduction |
+|---|---:|---:|---:|
+| synthetic ramp (`pg_demo --scenario ramp`) | **2,638** | **34** | −98.7% |
+| real noisy neighbour (`pg_noisy`, higher SCHED_FIFO priority, same CPU) | **3,033** | **31** | −99.0% |
+
+At 1 ms on the same VM: 6,410 → 94 (ramp) and 6,554 → 204 (noisy neighbour). Caveat: this VM misses 0.7% of 2 ms deadlines even when idle, so the guard kept the loop degraded for most of each run. Details and limits in [`docs/qnx-run/README.md`](docs/qnx-run/README.md).
+
+On a host with simulated timing (`scripts/run-host-demo.sh`, reproduced in CI by `tests/test_integration.py`), where only the injected ramp matters, the guard trips only while in danger:
+
+| Same ramp, 1 kHz loop, 1 ms deadline, **simulated timing** | deadline misses | degraded cycles |
+|---|---:|---:|
+| baseline (advice ignored) | 4,736 | 0 |
+| guarded (follows `pg_advice()`) | 0 | 6,592 |
 
 ---
 
@@ -166,7 +175,10 @@ What has actually been run, and where. This table is kept honest.
 | End-to-end: daemon, exporter, two loops, Prometheus format parsed by `prometheus_client`, dashboard served, explainer | ✅ `tests/test_integration.py` |
 | `pgexplain --llm` request shape (model, fallbacks, effort) | ✅ against a local mock server; not yet called against the live API |
 | `qcc` build for QNX 8.0 (x86_64), SDP 8.0 Build 141, gcc 12.2.0 | ✅ all 6 binaries built on 13 Dec 2026 |
-| Run on QEMU x86_64 (`mkqnximage`) | ⏳ in progress |
+| `test_core` on the QNX target: 1,142,913 checks | ✅ 0 failed (QEMU x86_64) |
+| `pulseguardd` as resource manager, `/dev/pulseguard/*`, `pg_exporter` dashboard, `pg_watch` pulses | ✅ on QEMU x86_64 |
+| A/B runs on QNX, real workload, 1 ms and 2 ms | ✅ see [`docs/qnx-run/`](docs/qnx-run/) |
+| Raspberry Pi (aarch64le) | ⏳ builds with `ARCH=aarch64le`, not run |
 
 ## Built with
 
