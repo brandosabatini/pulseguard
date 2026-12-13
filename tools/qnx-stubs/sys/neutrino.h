@@ -25,4 +25,6 @@ int      MsgRegisterEvent(struct sigevent *event, int coid);
 uint64_t ClockCycles(void);
 #define _NTO_TCTL_RUNMASK 4
 int      ThreadCtl(int cmd, void *data);
+struct _clockperiod { uint32_t nsec; int32_t fract; };
+int ClockPeriod(clockid_t id, const struct _clockperiod *newval, struct _clockperiod *old, int reserved);
 #endif

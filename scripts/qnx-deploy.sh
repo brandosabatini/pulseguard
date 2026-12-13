@@ -17,7 +17,7 @@ make -C qnx ARCH="$ARCH"
 ssh "$USER_AT" "mkdir -p /tmp/pulseguard/web"
 scp qnx/build/"$ARCH"/* qnx/run-on-target.sh "$USER_AT":/tmp/pulseguard/
 scp web/index.html "$USER_AT":/tmp/pulseguard/web/
-ssh -t "$USER_AT" "sh /tmp/pulseguard/run-on-target.sh" | tee qnx-run-console.txt
+ssh -t "$USER_AT" "PERIOD=${PERIOD:-1} DUR=${DUR:-18} sh /tmp/pulseguard/run-on-target.sh" | tee qnx-run-console.txt
 mkdir -p qnx-logs
 scp -r "$USER_AT":/tmp/pulseguard/pg-run/* qnx-logs/
 echo "logs copied to qnx-logs/ ; console in qnx-run-console.txt"

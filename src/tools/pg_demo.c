@@ -190,6 +190,17 @@ int main(int argc, char **argv)
         if (e) fprintf(stderr, "pg_demo: SCHED_FIFO %d unavailable (%s), continuing\n", o.prio, strerror(e));
     }
 
+#ifdef __QNXNTO__
+    /* QNX timers expire on clock ticks (1 ms by default). A 1 kHz loop needs a
+     * finer tick, otherwise every release can be up to a tick late. */
+    struct _clockperiod old_cp = { 0, 0 }, new_cp = { 100000, 0 };
+    int cp_changed = 0;
+    if (!o.sim && ClockPeriod(CLOCK_REALTIME, NULL, &old_cp, 0) == 0 && old_cp.nsec > new_cp.nsec) {
+        if (ClockPeriod(CLOCK_REALTIME, &new_cp, NULL, 0) == 0) cp_changed = 1;
+        if (!o.quiet) printf("pg_demo: clock period %lu ns -> %s\n", (unsigned long)old_cp.nsec,
+                             cp_changed ? "100000 ns" : "unchanged (no permission)");
+    }
+#endif
     unsigned n_base = o.sim ? 0 : calibrate(base_step, o.base_frac * (double)D);
     unsigned n_opt = o.sim ? 0 : calibrate(opt_step, o.opt_frac * (double)D);
     uint64_t srng = 0x9E3779B97F4A7C15ull;
@@ -206,7 +217,8 @@ int main(int argc, char **argv)
 
     size_t cap = (size_t)(o.duration_s * 1e3 / o.period_ms) + 16;
     uint64_t *resp = calloc(cap, sizeof(uint64_t));
-    if (!resp) return 1;
+    uint64_t *rlat = calloc(cap, sizeof(uint64_t));   /* release latency: start - release */
+    if (!resp || !rlat) return 1;
 
 #ifdef __QNXNTO__
     int chid = ChannelCreate(_NTO_CHF_PRIVATE);
@@ -256,11 +268,17 @@ int main(int argc, char **argv)
             while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL) == EINTR && !g_stop) {}
         }
         uint64_t start = pg_now_ns();
-        /* if we are more than a full period late, the earlier releases are lost */
-        /* (with the QNX timer, every release is a queued pulse, so nothing is skipped) */
-        if (!timer_mode && start > release + T) {
+        /* A timer pulse that arrives before its release was queued while we were
+         * behind and its release has already been counted as skipped: drop it. */
+        if (timer_mode && start < release) continue;
+        /* More than a full period late: those releases are lost. With a real
+         * workload each lost release is a missed deadline and counts as a miss.
+         * With --sim the response times are modelled, so host scheduling noise
+         * is reported only as skipped_releases. */
+        if (start > release + T) {
             uint64_t late = (start - release) / T;
             skipped += late;
+            if (!o.sim) misses += late;
             k += late;
             release = t0 + k * T;
         }
@@ -288,7 +306,7 @@ int main(int argc, char **argv)
 
         pg_cycle(&task, release, start, end, degrade ? PG_SF_DEGRADED : 0);
         uint64_t r = end - release;
-        if (n < cap) resp[n] = r;
+        if (n < cap) { resp[n] = r; rlat[n] = start > release ? start - release : 0; }
         n++;
         if (r > D) misses++;
         if (degrade) degraded++;
@@ -307,20 +325,28 @@ int main(int argc, char **argv)
     size_t m = n < cap ? n : cap;
     qsort(resp, m, sizeof(uint64_t), cmp_u64);
     double p50 = m ? (double)resp[m / 2] / 1e3 : 0, p99 = m ? (double)resp[(size_t)(m * 0.99)] / 1e3 : 0;
-    char line[512];
+    qsort(rlat, m, sizeof(uint64_t), cmp_u64);
+    double l50 = m ? (double)rlat[m / 2] / 1e3 : 0, l99 = m ? (double)rlat[(size_t)(m * 0.99)] / 1e3 : 0;
+    char line[640];
     snprintf(line, sizeof(line),
              "{\"task\":\"%s\",\"guard\":%s,\"scenario\":\"%s\",\"period_ms\":%.3f,\"deadline_ms\":%.3f,"
              "\"cycles\":%llu,\"misses\":%llu,\"skipped_releases\":%llu,\"degraded_cycles\":%llu,"
-             "\"p50_us\":%.1f,\"p99_us\":%.1f,\"max_us\":%.1f,\"timing\":\"%s\"}",
+             "\"p50_us\":%.1f,\"p99_us\":%.1f,\"max_us\":%.1f,\"release_lat_p50_us\":%.1f,\"release_lat_p99_us\":%.1f,"
+             "\"timing\":\"%s\"}",
              o.name, o.guard ? "true" : "false", o.scenario, o.period_ms, o.deadline_ms, (unsigned long long)n,
              (unsigned long long)misses, (unsigned long long)skipped, (unsigned long long)degraded, p50, p99,
-             (double)max_resp / 1e3, o.sim ? "simulated" : "measured");
+             (double)max_resp / 1e3, l50, l99, o.sim ? "simulated" : "measured");
     printf("%s\n", line);
     if (o.json) {
         FILE *f = fopen(o.json, "w");
         if (f) { fprintf(f, "%s\n", line); fclose(f); }
     }
     pg_detach(&task);
+#ifdef __QNXNTO__
+    if (use_timer) timer_delete(tid);
+    if (cp_changed) ClockPeriod(CLOCK_REALTIME, &old_cp, NULL, 0);
+#endif
     free(resp);
+    free(rlat);
     return 0;
 }
