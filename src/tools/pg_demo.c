@@ -197,8 +197,8 @@ int main(int argc, char **argv)
     int cp_changed = 0;
     if (!o.sim && ClockPeriod(CLOCK_REALTIME, NULL, &old_cp, 0) == 0 && old_cp.nsec > new_cp.nsec) {
         if (ClockPeriod(CLOCK_REALTIME, &new_cp, NULL, 0) == 0) cp_changed = 1;
-        if (!o.quiet) printf("pg_demo: clock period %lu ns -> %s\n", (unsigned long)old_cp.nsec,
-                             cp_changed ? "100000 ns" : "unchanged (no permission)");
+        if (!o.quiet) printf("pg_demo: clock period %lu ns -> %s%s\n", (unsigned long)old_cp.nsec,
+                             cp_changed ? "100000 ns" : "unchanged: ", cp_changed ? "" : strerror(errno));
     }
 #endif
     unsigned n_base = o.sim ? 0 : calibrate(base_step, o.base_frac * (double)D);
