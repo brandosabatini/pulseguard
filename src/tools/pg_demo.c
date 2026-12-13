@@ -248,6 +248,12 @@ int main(int argc, char **argv)
         its.it_interval.tv_sec = (time_t)(T / 1000000000ull);
         its.it_interval.tv_nsec = (long)(T % 1000000000ull);
         timer_settime(tid, TIMER_ABSTIME, &its, NULL);
+        /* Timers expire on clock ticks, so the real release phase is set by the
+         * tick, not by t0. Take the phase from the first expiry: later releases
+         * are measured against first_expiry + k*T. Without this, a period that
+         * is not aligned with the tick adds up to one tick of fake lateness. */
+        struct _pulse first;
+        if (MsgReceivePulse(chid, &first, sizeof(first), NULL) != -1) t0 = pg_now_ns() + T;
     }
 #endif
 
@@ -270,7 +276,10 @@ int main(int argc, char **argv)
         uint64_t start = pg_now_ns();
         /* A timer pulse that arrives before its release was queued while we were
          * behind and its release has already been counted as skipped: drop it. */
-        if (timer_mode && start < release) continue;
+        if (timer_mode && start + T / 2 < release) continue;
+        /* A pulse slightly ahead of the grid means the tick phase drifted:
+         * re-anchor the grid on it (never counts as early or late). */
+        if (timer_mode && start < release) { t0 -= release - start; release = start; }
         /* More than a full period late: those releases are lost. With a real
          * workload each lost release is a missed deadline and counts as a miss.
          * With --sim the response times are modelled, so host scheduling noise
