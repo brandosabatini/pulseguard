@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (gcc, -Wall -Wextra)
+        run: make all
+      - name: Unit + property tests
+        run: make test
+      - name: AddressSanitizer + UBSan
+        run: make asan
+      - name: Type-check QNX-only sources against stub headers
+        run: make qnx-check
+      - name: Build with clang
+        run: make clean && make all CC=clang
+      - name: Integration tests (daemon + exporter + demo + Prometheus format)
+        run: |
+          pip install prometheus_client pytest
+          python3 -m pytest -q tests/test_integration.py

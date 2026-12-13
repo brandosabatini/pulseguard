@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseGuard · predictive deadline guard for QNX 8.0</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Cpath d='M3 18h6l3-8 4 14 3-9 2 3h8' stroke='%2334d399' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#070b14; --panel:#0d1424; --panel2:#111a2e; --line:#1d2940; --text:#e6edf7; --muted:#8a9bb8; --dim:#5b6b86;
+  --green:#34d399; --amber:#fbbf24; --red:#f87171; --violet:#a78bfa; --cyan:#38bdf8; --blue:#60a5fa;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.mono{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b1222,#070b14)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:.2px}
+.logo svg{width:30px;height:30px}
+.sub{color:var(--muted);font-size:13px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.dot.replay{background:var(--violet);box-shadow:0 0 10px var(--violet)}
+.dot.off{background:var(--red);box-shadow:0 0 10px var(--red)}
+.spacer{flex:1}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.task{padding:14px 16px 10px;margin-bottom:16px}
+.task-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.task-name{font-weight:700;font-size:16px}
+.badge{font-size:11px;font-weight:700;letter-spacing:.6px;border-radius:6px;padding:3px 8px}
+.badge.normal{background:rgba(52,211,153,.12);color:var(--green);border:1px solid rgba(52,211,153,.35)}
+.badge.degrade{background:rgba(251,191,36,.14);color:var(--amber);border:1px solid rgba(251,191,36,.45)}
+.kpis{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+.kpi{text-align:right}
+.kpi b{display:block;font-size:17px}
+.kpi span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi.bad b{color:var(--red)} .kpi.warn b{color:var(--amber)} .kpi.good b{color:var(--green)}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:16px;color:var(--muted);font-size:12px;margin:6px 2px 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+aside .card{padding:14px 16px;margin-bottom:16px}
+h3{margin:0 0 10px;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.inc{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.inc:first-of-type{border-top:0}
+.k{font-weight:700;font-size:11px;letter-spacing:.4px}
+.k.predicted_miss{color:var(--amber)} .k.deadline_miss{color:var(--red)} .k.anomaly{color:var(--violet)} .k.advice_cleared{color:var(--green)}
+.k.task_attached,.k.task_detached{color:var(--dim)}
+.t{color:var(--dim)}
+.self{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.self div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.self b{display:block;font-size:16px}
+.self span{color:var(--muted);font-size:11px}
+.empty{color:var(--muted);padding:40px;text-align:center}
+.how{color:var(--muted);font-size:12.5px}
+.how code{color:var(--text)}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0f1a30"/><path d="M3 18h6l3-8 4 14 3-9 2 3h8" stroke="#34d399" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    PulseGuard
+  </div>
+  <div class="sub">predicts deadline misses before they happen · QNX 8.0 resource manager · bounded-time online ML</div>
+  <div class="spacer"></div>
+  <span class="pill mono" id="src"><span class="dot" id="srcdot"></span><span id="srctext">connecting…</span></span>
+  <span class="pill mono" id="clock">—</span>
+</header>
+<main>
+  <section id="tasks"><div class="card empty">Waiting for data from <span class="mono">/trace</span>…</div></section>
+  <aside>
+    <div class="card">
+      <h3>The watchdog watches itself</h3>
+      <div class="self">
+        <div><b class="mono" id="s-p50">—</b><span>model update p50</span></div>
+        <div><b class="mono" id="s-p99">—</b><span>model update p99</span></div>
+        <div><b class="mono" id="s-max">—</b><span>worst case seen</span></div>
+        <div><b class="mono" id="s-n">—</b><span>cycles analysed</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Incidents</h3>
+      <div id="incidents"><div class="t">none yet</div></div>
+    </div>
+    <div class="card how">
+      <h3>Reading the chart</h3>
+      Each point is a window of 16 cycles. <b style="color:var(--blue)">Peak</b> is the worst response/deadline in the window.
+      The <b style="color:var(--violet)">forecast bound</b> is a conformal upper bound of the peak over the next 12 windows;
+      when it crosses <b style="color:var(--red)">1.0</b> PulseGuard advises the task to <b style="color:var(--amber)">degrade</b>
+      (skip optional work) before a deadline is missed. The bound is counterfactual: it shows the load the task would
+      see at full work, so it also says when it is safe to restore. Bottom strip: share of cycles whose conformal
+      anomaly p-value is below α = 0.01 (violet = anomaly episode, 3 of 5 cycles).
+    </div>
+  </aside>
+</main>
+<script>
+"use strict";
+const qs = new URLSearchParams(location.search);
+const REPLAY = qs.get("replay");
+const API = qs.get("api") || "";
+const COLORS = {peak:"#60a5fa", mean:"#2f6fbd", ub:"#a78bfa", red:"#f87171", amber:"#fbbf24", grid:"#1a2540", text:"#8a9bb8", green:"#34d399"};
+const fmtNs = ns => ns >= 1e6 ? (ns/1e6).toFixed(2)+" ms" : ns >= 1e3 ? (ns/1e3).toFixed(1)+" µs" : Math.round(ns)+" ns";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+
+function setSource(kind, text){
+  document.getElementById("srcdot").className = "dot " + (kind === "live" ? "" : kind);
+  document.getElementById("srctext").textContent = text;
+}
+
+function ensureTaskCard(t){
+  let el = document.getElementById("task-"+t.id+"-"+t.name);
+  if (el) return el;
+  const root = document.getElementById("tasks");
+  if (root.querySelector(".empty")) root.innerHTML = "";
+  el = document.createElement("div");
+  el.className = "card task";
+  el.id = "task-"+t.id+"-"+t.name;
+  el.innerHTML = `
+    <div class="task-head">
+      <span class="task-name mono"></span><span class="badge"></span><span class="t mono meta"></span>
+      <div class="kpis"></div>
+    </div>
+    <canvas height="300"></canvas>
+    <div class="legend">
+      <span><i style="background:${COLORS.peak}"></i>peak response / deadline</span>
+      <span><i style="background:${COLORS.mean}"></i>mean</span>
+      <span><i style="background:${COLORS.ub}"></i>conformal forecast bound (at full work)</span>
+      <span><i style="background:${COLORS.red}"></i>deadline / miss</span>
+      <span><i style="background:rgba(251,191,36,.6)"></i>degrade advised</span>
+      <span><i style="background:#a78bfa"></i>anomaly evidence (p &lt; α)</span>
+    </div>`;
+  const after = [...root.querySelectorAll(".task")].find(o => o.dataset.name > t.name);
+  el.dataset.name = t.name;
+  after ? root.insertBefore(el, after) : root.appendChild(el);
+  return el;
+}
+
+function kpi(label, value, cls){ return `<div class="kpi ${cls||""}"><b class="mono">${value}</b><span>${label}</span></div>`; }
+
+function drawTask(el, t, now_ms){
+  el.querySelector(".task-name").textContent = t.name;
+  const b = el.querySelector(".badge");
+  b.style.color = ""; b.style.border = "";
+  b.className = "badge " + (t.advice ? "degrade" : "normal");
+  b.textContent = t.advice ? "DEGRADE ADVISED" : "NORMAL";
+  if (t.state === "finished") { b.className = "badge"; b.textContent = "RUN FINISHED"; b.style.color = "#8a9bb8"; b.style.border = "1px solid #1d2940"; }
+  el.querySelector(".meta").textContent = `period ${t.period_ms} ms · deadline ${t.deadline_ms} ms`;
+  el.querySelector(".kpis").innerHTML =
+    kpi("cycles", t.samples.toLocaleString()) +
+    kpi("deadline misses", t.misses.toLocaleString(), t.misses ? "bad" : "good") +
+    kpi("predicted", t.predicted, t.predicted ? "warn" : "") +
+    kpi("anomalies", t.anomalies) +
+    kpi("p99", (t.p99_us/1000).toFixed(3)+" ms") +
+    kpi("degraded cycles", t.degraded.toLocaleString());
+
+  const cv = el.querySelector("canvas");
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = 300;
+  if (cv.width !== Math.round(W*dpr)) { cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+  const L = 44, R = 150, T = 10, PH = 205, P2T = T + PH + 18, P2H = 50;
+  const plotW = W - L - R;
+  const tr = t.trace;
+  if (!tr.length) return;
+  const n = tr.length, slot = plotW / Math.max(n, 300);
+  const x0 = L + plotW - n * slot;
+  const ymax = 1.6;
+  const Y = v => T + PH - Math.min(v, ymax) / ymax * PH;
+  // grid
+  g.font = "11px JetBrains Mono, Menlo, monospace"; g.fillStyle = COLORS.text; g.strokeStyle = COLORS.grid; g.lineWidth = 1;
+  for (const v of [0, 0.25, 0.5, 0.75, 1.25, 1.5]) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L+plotW, Y(v)); g.stroke(); g.fillText(v.toFixed(2), 6, Y(v)+4); }
+  // degrade shading
+  g.fillStyle = "rgba(251,191,36,.13)";
+  for (let i = 0; i < n; i++) if (tr[i][6]) g.fillRect(x0 + i*slot, T, slot+0.5, PH);
+  // deadline
+  g.strokeStyle = COLORS.red; g.setLineDash([6,4]); g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(L, Y(1)); g.lineTo(L+plotW+R-8, Y(1)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = COLORS.red; g.fillText("deadline", L+plotW+R-64, Y(1)-6);
+  const line = (idx, color, width, dash) => {
+    g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.beginPath();
+    for (let i = 0; i < n; i++) { const x = x0 + i*slot + slot/2, y = Y(tr[i][idx]); i ? g.lineTo(x,y) : g.moveTo(x,y); }
+    g.stroke(); g.setLineDash([]);
+  };
+  // mean area
+  g.fillStyle = "rgba(47,111,189,.18)"; g.beginPath(); g.moveTo(x0, Y(0));
+  for (let i = 0; i < n; i++) g.lineTo(x0 + i*slot + slot/2, Y(tr[i][2]));
+  g.lineTo(x0 + n*slot, Y(0)); g.closePath(); g.fill();
+  line(2, COLORS.mean, 1.2);
+  line(4, COLORS.ub, 1.4, [3,3]);
+  line(1, COLORS.peak, 2);
+  // misses
+  g.fillStyle = COLORS.red;
+  for (let i = 0; i < n; i++) if (tr[i][7]) { const x = x0 + i*slot + slot/2; g.beginPath(); g.arc(x, Y(Math.max(tr[i][1],1.0)), 2.6, 0, 7); g.fill(); }
+  // forecast fan on the right
+  const fx0 = L + plotW + 10, fw = R - 24, f = t.forecast;
+  g.fillStyle = "rgba(167,139,250,.10)"; g.fillRect(fx0, T, fw, PH);
+  g.fillStyle = COLORS.text; g.fillText("next " + (f.length*16*t.period_ms).toFixed(0) + " ms", fx0+4, T+12);
+  g.fillStyle = "rgba(167,139,250,.28)"; g.beginPath();
+  f.forEach((p,i) => { const x = fx0 + (i+0.5)/f.length*fw; i ? g.lineTo(x, Y(p[1])) : g.moveTo(x, Y(p[1])); });
+  for (let i = f.length-1; i >= 0; i--) g.lineTo(fx0 + (i+0.5)/f.length*fw, Y(f[i][0]));
+  g.closePath(); g.fill();
+  g.strokeStyle = COLORS.ub; g.lineWidth = 2; g.beginPath();
+  f.forEach((p,i) => { const x = fx0 + (i+0.5)/f.length*fw; i ? g.lineTo(x, Y(p[0])) : g.moveTo(x, Y(p[0])); }); g.stroke();
+  // time axis
+  g.fillStyle = COLORS.text;
+  const t0 = tr[0][0], t1 = tr[n-1][0];
+  g.fillText(((t0)/1000).toFixed(1)+" s", x0 + 2, T+PH+12);
+  g.fillText(((t1)/1000).toFixed(1)+" s", L+plotW-44, T+PH+12);
+  // anomaly strip: share of cycles in each window whose conformal p-value < alpha
+  g.strokeStyle = COLORS.grid; g.strokeRect(L, P2T, plotW, P2H);
+  g.fillStyle = COLORS.text; g.fillText("anom", 6, P2T+12);
+  for (let i = 0; i < n; i++) {
+    const frac = (tr[i][9] || 0) / 16;
+    if (!frac) continue;
+    g.fillStyle = frac >= 3/16 ? "rgba(167,139,250,.95)" : "rgba(52,211,153,.55)";
+    const hgt = Math.max(2, frac * P2H);
+    g.fillRect(x0 + i*slot, P2T + P2H - hgt, Math.max(1, slot - 0.3), hgt);
+  }
+}
+
+const HIST = new Map();             // task key -> merged trace rows (client-side history)
+const HMAX = 1400;
+function merged(t){
+  const key = t.id + ":" + t.name;
+  let h = HIST.get(key) || [];
+  const last = h.length ? h[h.length-1][0] : -1;
+  if (t.trace.length && t.trace[0][0] > last + 200 && h.length) h = [];   // gap or restart: start over
+  for (const row of t.trace) if (row[0] > last) h.push(row);
+  if (h.length > HMAX) h = h.slice(h.length - HMAX);
+  HIST.set(key, h);
+  return h;
+}
+
+function render(d){
+  document.getElementById("clock").textContent = `${d.self.clock} · t=${(d.now_ms/1000).toFixed(1)}s`;
+  document.getElementById("s-p50").textContent = fmtNs(d.self.update_ns_p50);
+  document.getElementById("s-p99").textContent = fmtNs(d.self.update_ns_p99);
+  document.getElementById("s-max").textContent = fmtNs(d.self.update_ns_max);
+  document.getElementById("s-n").textContent = d.self.samples.toLocaleString();
+  const seen = new Set();
+  for (const t of d.tasks) { const el = ensureTaskCard(t); seen.add(el.id); drawTask(el, Object.assign({}, t, {trace: merged(t)}), d.now_ms); }
+  for (const el of [...document.querySelectorAll(".task")]) if (!seen.has(el.id)) {
+    const b = el.querySelector(".badge"); b.className = "badge"; b.textContent = "RUN FINISHED"; b.style.color = "#8a9bb8"; b.style.border = "1px solid #1d2940";
+  }
+  const inc = d.incidents.filter(i => i.kind !== "task_attached" && i.kind !== "task_detached").slice(-14).reverse();
+  document.getElementById("incidents").innerHTML = inc.length ? inc.map(i => {
+    let detail = `u=${i.u.toFixed(2)}`;
+    if (i.kind === "predicted_miss") detail = `bound ${i.ub.toFixed(2)} crosses 1.0 in <b>${i.lead_ms.toFixed(0)} ms</b> → degrade`;
+    if (i.kind === "anomaly") detail = `p=${i.pvalue.toExponential(1)} (α=0.01), u=${i.u.toFixed(2)}`;
+    if (i.kind === "deadline_miss") detail = `miss burst starts: response ${(i.u*100).toFixed(0)}% of deadline`;
+    if (i.kind === "advice_cleared") detail = `safe to restore full work`;
+    return `<div class="inc"><div class="t mono">${(i.t_ms/1000).toFixed(2)}s</div><div><span class="k ${i.kind}">${i.kind.replace("_"," ").toUpperCase()}</span> <span class="mono">${esc(i.task)}</span><br><span class="t">${detail}</span></div></div>`;
+  }).join("") : '<div class="t">none yet</div>';
+}
+
+async function live(){
+  setSource("live", "LIVE " + (API || location.host || "local"));
+  for (;;) {
+    try {
+      const r = await fetch(API + "/trace", {cache:"no-store"});
+      if (!r.ok) throw new Error(r.status);
+      render(await r.json());
+      setSource("live", "LIVE " + (API || location.host));
+    } catch (e) { setSource("off", "daemon unreachable"); }
+    await new Promise(res => setTimeout(res, 400));
+  }
+}
+
+async function replay(url){
+  setSource("replay", "REPLAY " + url.split("/").pop());
+  const rec = await (await fetch(url)).json();
+  const frames = rec.frames;
+  const speed = parseFloat(qs.get("speed") || "1");
+  if (qs.has("frame")) {
+    const last = Math.min(frames.length-1, parseInt(qs.get("frame"),10));
+    for (let i = 0; i <= last; i++) render(frames[i]);
+    document.body.dataset.ready = "1";
+    return;
+  }
+  for (;;) {
+    for (let i = 0; i < frames.length; i++) {
+      render(frames[i]);
+      const dt = i + 1 < frames.length ? frames[i+1].now_ms - frames[i].now_ms : 2500;
+      await new Promise(res => setTimeout(res, Math.max(30, dt / speed)));
+    }
+    if (qs.get("loop") === "0") break;
+  }
+}
+
+window.addEventListener("resize", () => {});
+REPLAY ? replay(REPLAY) : live();
+</script>
+</body>
+</html>

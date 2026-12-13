@@ -1,0 +1,7 @@
+build/
+qnx/build/
+qnx-logs/
+qnx-run-console.txt
+__pycache__/
+.pytest_cache/
+*.tmp
