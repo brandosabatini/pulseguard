@@ -15,7 +15,9 @@ It runs on the target as a QNX resource manager. Prometheus metrics, status and 
 | synthetic ramp (`pg_demo --scenario ramp`) | **2,638** | **34** | −98.7% |
 | real noisy neighbour (`pg_noisy`, higher SCHED_FIFO priority, same CPU) | **3,033** | **31** | −99.0% |
 
-At 1 ms on the same VM: 6,410 → 94 (ramp) and 6,554 → 204 (noisy neighbour). Caveat: this VM misses 0.7% of 2 ms deadlines even when idle, so the guard kept the loop degraded for most of each run. Details and limits in [`docs/qnx-run/README.md`](docs/qnx-run/README.md).
+A second 2 ms run gave 2,714 → 39 and 3,394 → 46. At 1 ms on the same VM: 6,410 → 94 (ramp) and 6,554 → 204 (noisy neighbour). Caveat: this VM misses 0.7 to 1.4% of 2 ms deadlines even when idle, so the guard kept the loop degraded for most of each run. Details and limits in [`docs/qnx-run/README.md`](docs/qnx-run/README.md).
+
+![PulseGuard dashboard served from the QNX VM](docs/screenshots/qnx-dashboard-ramp.png)
 
 On a host with simulated timing (`scripts/run-host-demo.sh`, reproduced in CI by `tests/test_integration.py`), where only the injected ramp matters, the guard trips only while in danger:
 
